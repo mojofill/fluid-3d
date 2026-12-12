@@ -21,12 +21,14 @@ void main(uint3 dispatchThreadID: SV_DispatchThreadID) {
     float3 m = minXYZ.xyz;
     float3 M = maxXYZ.xyz;
 
+    float3 p = coord - 0.5 * float3(dims);
+
     // persist velocity
     float h = M.z - m.z;
     float3 low = float3(m.x * 0.25, m.y * 0.25, m.z + 2);
     float3 high = float3(M.x * 0.25, M.y * 0.25, m.z + 0.5 * h);
-    float3 p = coord - 0.5 * float3(dims);
-
+    
+    #if 1
     if (all(p > low) && all(p < high)) vzWRITE[coord] = 500;
 
     low = float3(m.x * 0.25, m.y * 0.25, m.z + 0.5 * h);
@@ -41,6 +43,7 @@ void main(uint3 dispatchThreadID: SV_DispatchThreadID) {
 
     low = float3(m.x * 0.25, m.y * 0.95, m.z + 0.45 * h);
     high = float3(M.x * 0.25, M.y * 0.95, m.z + 0.65 * h);
+    #endif
 
     // if (all(p > low) && all(p < high)) vyWRITE[coord] = (p.y < (low + high).y * 0.5) ? -500 : 500;
 

@@ -21,7 +21,7 @@ void Engine::init(VulkanContext *vko) {
     glm::vec3 minXYZ = glm::vec3(-10,-10,-10);
     glm::vec3 maxXYZ = glm::vec3( 10, 10, 10);
 
-    float s = 25;
+    float s = 10;
 
     minXYZ *= s;
     maxXYZ *= s;

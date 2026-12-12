@@ -2,10 +2,10 @@ import utils;
 
 void semiLagrangianAdvectDensities(int3 coord) {
     if (!isSolid(coord, solidMap)) {
-        float3 v = velocityAt(coord, linearSampler, vxREAD, vyREAD, vzREAD);
+        float3 v = velocityAt(coord + 0.5, linearSampler, vxREAD, vyREAD, vzREAD);
         int3 dimensions;
         densityImageREAD.GetDimensions(dimensions.x, dimensions.y, dimensions.z);
-        densityImageWRITE[coord] = densityImageREAD.SampleLevel(linearSampler, (coord - v * dt) / float3(dimensions), 0);
+        densityImageWRITE[coord] = densityImageREAD.SampleLevel(linearSampler, (coord + 0.5 - v * dt) / float3(dimensions), 0);
     }
 }
 
