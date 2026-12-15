@@ -184,6 +184,26 @@ void Descriptors::createDescriptorSetResources() {
         NULL
     );
 
+    // temperature image READ
+    addDescriptorSetLayoutBinding(
+        bindings,
+        poolSizes,
+        14,
+        VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE,
+        VK_SHADER_STAGE_COMPUTE_BIT,
+        NULL
+    );
+
+    // temperature image WRITE
+    addDescriptorSetLayoutBinding(
+        bindings,
+        poolSizes,
+        15,
+        VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,
+        VK_SHADER_STAGE_COMPUTE_BIT,
+        NULL
+    );
+
     // create descriptor set layout
     VkDescriptorSetLayoutCreateInfo layoutInfo{};
     layoutInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
@@ -269,6 +289,9 @@ void Descriptors::createDescriptorSets() {
 
         VkDescriptorImageInfo pressureMapImageREADInfo = resources->pressureMapImages[READ].imageInfo();
         VkDescriptorImageInfo pressureMapImageWRITEInfo = resources->pressureMapImages[WRITE].imageInfo();
+
+        VkDescriptorImageInfo temperatureImageREADInfo = resources->temperatureImages[READ].imageInfo();
+        VkDescriptorImageInfo temperatureImageWRITEInfo = resources->temperatureImages[WRITE].imageInfo();
 
         // write to descriptor set
         std::vector<VkWriteDescriptorSet> descriptorWrites;
@@ -390,6 +413,22 @@ void Descriptors::createDescriptorSets() {
             13,
             VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,
             &pressureMapImageWRITEInfo
+        );
+
+        addWriteImageDescriptorSet(
+            descriptorWrites,
+            descriptorSets[ping],
+            14,
+            VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE,
+            &temperatureImageREADInfo
+        );
+
+        addWriteImageDescriptorSet(
+            descriptorWrites,
+            descriptorSets[ping],
+            15,
+            VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,
+            &temperatureImageWRITEInfo
         );
 
         vkUpdateDescriptorSets(vko->device.device, descriptorWrites.size(), descriptorWrites.data(), 0, NULL);

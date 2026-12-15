@@ -11,6 +11,12 @@ public cbuffer UniformBuffer {
     public float weightSOR;
     public float density;
     public bool fast;
+    public float coolingCoefficient;
+    public float ambientTemperature;
+    public float buoyantForceCoefficient;
+    public float smokeBuoyancyCoefficient;
+    public float densityDissipationCoefficient;
+    public float viscosityCoefficient;
 };
 
 [[vk::binding(1, 0)]]
@@ -63,6 +69,14 @@ public RWTexture3D<float> pressureMapREAD;
 [[vk::binding(13, 0)]]
 [[vk::image_format("r32f")]]
 public RWTexture3D<float> pressureMapWRITE;
+
+[[vk::binding(14, 0)]]
+[[vk::image_format("r32f")]]
+public Texture3D<float> temperatureImageREAD;
+
+[[vk::binding(15, 0)]]
+[[vk::image_format("r32f")]]
+public RWTexture3D<float> temperatureImageWRITE;
 
 public const static float fov = 1.5707963268 * 0.9f;
 
@@ -311,7 +325,7 @@ public float sampleVz(float3 p, SamplerState linearSampler, Texture3D<float> vzR
     return vzREAD.SampleLevel(linearSampler, uvw, 0);
 }
 
-public float3 velocityAt(float3 p, SamplerState linearSampler, Texture3D<float> vxREAD, Texture3D<float> vyREAD, Texture3D<float> vzREAD) {
+public float3 velocityAt(float3 p, SamplerState linearSampler) {
     return float3(
         sampleVx(p, linearSampler, vxREAD),
         sampleVy(p, linearSampler, vyREAD),
@@ -330,4 +344,17 @@ public float getPressure(int3 p, RWTexture3D<float> pressureMapREAD) {
     int3 dims;
     pressureMapREAD.GetDimensions(dims.x, dims.y, dims.z);
     return any(p < 0) || any(p >= dims) ? 0 : pressureMapREAD[p];
+}
+
+public void copyPingToPing(int3 coord, int3 dims) {
+    densityImageWRITE[coord] = densityImageREAD[coord];
+    vxWRITE[coord] = vxREAD[coord];
+    vyWRITE[coord] = vyREAD[coord];
+    vzWRITE[coord] = vzREAD[coord];
+    pressureMapWRITE[coord] = pressureMapREAD[coord];
+    temperatureImageWRITE[coord] = temperatureImageREAD[coord];
+
+    if (coord.x == dims.x - 1) vxWRITE[coord + int3(1, 0, 0)] = vxREAD[coord + int3(1, 0, 0)];
+    if (coord.y == dims.y - 1) vyWRITE[coord + int3(0, 1, 0)] = vyREAD[coord + int3(0, 1, 0)];
+    if (coord.z == dims.z - 1) vzWRITE[coord + int3(0, 0, 1)] = vzREAD[coord + int3(0, 0, 1)];
 }

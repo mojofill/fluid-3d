@@ -102,6 +102,7 @@ void Recorder::addImageMemoryBarriers(uint32_t ping, VkCommandBuffer &commandBuf
     Compute::createImageMemoryBarrier(resources->yVelocitiesImages[1 - ping].image, commandBuffer);
     Compute::createImageMemoryBarrier(resources->zVelocitiesImages[1 - ping].image, commandBuffer);
     Compute::createImageMemoryBarrier(resources->pressureMapImages[1 - ping].image, commandBuffer);
+    Compute::createImageMemoryBarrier(resources->temperatureImages[1 - ping].image, commandBuffer);
 }
 
 void Recorder::raymarchDensityFieldComputeShader(uint32_t ping, VkCommandBuffer &commandBuffer) {
@@ -181,11 +182,11 @@ void Recorder::applyPressureForceComputeShader(uint32_t ping, VkCommandBuffer &c
     addImageMemoryBarriers(ping, commandBuffer);
 }
 
-void Recorder::advectSmokeComputeShader(uint32_t ping, VkCommandBuffer &commandBuffer) {
+void Recorder::advectScalarsComputeShader(uint32_t ping, VkCommandBuffer &commandBuffer) {
     runComputeShader(
         ping,
         commandBuffer,
-        pipelines->advectSmokePipeline,
+        pipelines->advectScalarsPipeline,
         (maxXYZ.x - minXYZ.x + 7) / 8,
         (maxXYZ.y - minXYZ.y + 7) / 8,
         (maxXYZ.z - minXYZ.z + 7) / 8
@@ -216,7 +217,7 @@ void Recorder::recordCommands() {
 
         if (!vko->paused) {
             for (int step = 0; step < vko->numSubsteps; step++) {
-                // upload velocities
+                // persist data
                 persistDataComputeShader(vko->ping, commandBuffers[i]);
                 vko->ping = 1 - vko->ping;
 
@@ -228,8 +229,8 @@ void Recorder::recordCommands() {
                 advectVelocitiesComputeShader(vko->ping, commandBuffers[i]);
                 vko->ping = 1 - vko->ping; // swap ping
 
-                // solve pressure
-                for (int iter = 0; iter < vko->numPressureSolveIteration; iter++) {
+                // solve pressure. times 2 for red black
+                for (int iter = 0; iter < vko->numPressureSolveIteration * 2; iter++) {
                     solvePressureComputeShader(iter % 2, commandBuffers[i]);
                     vko->ping = 1 - vko->ping; // swap ping
                 }
@@ -238,8 +239,8 @@ void Recorder::recordCommands() {
                 applyPressureForceComputeShader(vko->ping, commandBuffers[i]);
                 vko->ping = 1 - vko->ping; // swap ping
 
-                // advect density
-                advectSmokeComputeShader(vko->ping, commandBuffers[i]);
+                // advect scalars
+                advectScalarsComputeShader(vko->ping, commandBuffers[i]);
                 vko->ping = 1 - vko->ping;
             }
         }

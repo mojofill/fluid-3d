@@ -17,6 +17,12 @@ typedef struct UniformBufferObject {
     float weightSOR;
     float density;
     uint32_t fast;
+    float coolingCoefficient;
+    float ambientTemperature;
+    float buoyantForceCoefficient;
+    float smokeBuoyancyCoefficient;
+    float densityDissipationCoefficient;
+    float viscosityCoefficient;
 } UniformBufferObject;
 
 typedef struct PushConstants {

@@ -64,6 +64,6 @@ void Pipelines::destroy() {
     destroyPipeline(advectVelocitiesPipeline);
     destroyPipeline(solvePressurePipeline);
     destroyPipeline(applyPressureForcePipeline);
-    destroyPipeline(advectSmokePipeline);
+    destroyPipeline(advectScalarsPipeline);
     destroyPipeline(persistDataPipeline);
 }

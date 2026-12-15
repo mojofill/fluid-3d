@@ -8,6 +8,7 @@ void VulkanContext::init() {
     profiler.mark("swapchain initialization");
     commandPool.init(&device);
     profiler.mark("command pool initialization");
+    borderless = device.borderless;
 }
 
 void VulkanContext::destroy() {

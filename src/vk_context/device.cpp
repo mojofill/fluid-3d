@@ -26,23 +26,44 @@ void Device::createWindow(int &width, int &height) {
         exit(1);
     }
 
-    glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API); // necessary to use Vulkan
-    
+    glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
+
     GLFWmonitor* monitor = glfwGetPrimaryMonitor();
-    const GLFWvidmode *mode = glfwGetVideoMode(monitor);
-    width = mode->width;
-    height = mode->height;
-    glfwWindowHint(GLFW_MAXIMIZED, GLFW_TRUE);
-    monitor = NULL; // uncomment to remove full screen
-    window = glfwCreateWindow(width, height, "Window", monitor, NULL); // set first NULL to monitor if i want fullscreen
-    fullscreen = monitor == NULL;
+    const GLFWvidmode* mode = glfwGetVideoMode(monitor);
+
+    borderless = true;
+    
+    int xpos, ypos;
+    glfwGetMonitorPos(monitor, &xpos, &ypos);
+
+    window = glfwCreateWindow(mode->width, mode->height, "Window", NULL, NULL); // NULL cuz dont want exclusive full screen
+    glfwMaximizeWindow(window);
     if (!window) {
         printf("Failed to create GLFW window\n");
         exit(1);
     }
 
-    glfwSetCursorPos(window, width / 2, height / 2);
+    // always use getFramebufferSize for actual pixel dimensions, instead of mode->width/height
+    glfwGetFramebufferSize(window, &width, &height);
+
+    glfwSetCursorPos(window, width / 2.0, height / 2.0);
     glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
+
+    if (borderless) {
+        // 1. Un-maximize first so Windows lets you resize/reposition freely
+        glfwRestoreWindow(window);
+
+        // 2. Remove title bar and cover the entire monitor
+        int xpos, ypos;
+        glfwGetMonitorPos(monitor, &xpos, &ypos);
+        glfwSetWindowAttrib(window, GLFW_DECORATED, GLFW_FALSE);
+        glfwSetWindowPos(window, xpos, ypos);
+        glfwSetWindowSize(window, mode->width, mode->height);
+    } else {
+        // Restore title bar and let the OS maximize cleanly above the taskbar
+        glfwSetWindowAttrib(window, GLFW_DECORATED, GLFW_TRUE);
+        glfwMaximizeWindow(window);
+    }
 }
 
 void Device::createInstance() {

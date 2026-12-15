@@ -1,6 +1,6 @@
 import utils;
 
-static const float lightStepSize = 0.5;
+static const float lightStepSize = 0.25;
 static const float regularStepSize = 0.005;
 static const int maxNumRegularSteps = 200;
 static const int FASTmaxNumRegularSteps = 10;
@@ -8,9 +8,9 @@ static const int FASTmaxNumRegularSteps = 10;
 // for now, can treat extinction as one across all three color channels. in future i want to separate extinction coefficients per channel
 static const float3 extinctionCoefficient = 0.025;
 
-// static const float3 backgroundColor = float3(0.5, 0.8, 0.9);
+static const float3 backgroundColor = float3(0.5, 0.8, 0.9);
 // static const float3 backgroundColor = float3(1);
-static const float3 backgroundColor = float3(0);
+// static const float3 backgroundColor = float3(0);
 static const float3 lightColor = float3(1);
 // static const float3 cloudAlbedo = float3(0.75, 0.25, 0.10);
 static const float3 cloudAlbedo = float3(1);
@@ -38,7 +38,7 @@ float3 marchToLight(float3 pos) {
         float3 stepExtinction = density * extinctionCoefficient * ds;
         float3 stepTransmittance = exp(-stepExtinction);
         transmittance *= stepTransmittance;
-        if (any(transmittance < 0.01)) {
+        if (all(transmittance < 0.01)) {
             break;
         }
         pos += ds * ray.dir;
@@ -88,6 +88,8 @@ void main(uint3 dispatchThreadID : SV_DispatchThreadID) {
             float4 smokeData = densityImageREAD.SampleLevel(linearSampler, (currPos - minXYZ.xyz) / (maxXYZ.xyz - minXYZ.xyz), 0);
             float density = smokeData.w;
             float3 smokeColor = smokeData.xyz;
+            float temp = temperatureImageREAD.SampleLevel(linearSampler, (currPos - minXYZ.xyz) / (maxXYZ.xyz - minXYZ.xyz), 0);
+            smokeColor = lerp(float3(0, 0, 0.2), float3(1, 0.3, 0.2), temp / 500.0f);
             float3 stepExtinction = density * extinctionCoefficient * stepSize;
             float3 stepTransmittance = exp(-stepExtinction);
 

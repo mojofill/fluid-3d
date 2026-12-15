@@ -9,28 +9,37 @@ void semiLagrangianAdvectVelocities(in int3 coord) {
     // x velocities
     if (!isSolid(coord - int3(1, 0, 0), solidMap) && !isSolid(coord, solidMap)) {
         // find center of left face
-        float3 leftFace = float3(coord) - (float3(0.5) - float3(0.5, 0, 0));
-        float3 vel = velocityAt(leftFace, linearSampler, vxREAD, vyREAD, vzREAD);
+        float3 leftFace = float3(coord) - float3(0, 0.5, 0.5);
+        float3 vel = velocityAt(leftFace, linearSampler);
         float3 prevPos = leftFace - vel * dt;
         vxWRITE.Store(coord, sampleVx(prevPos, linearSampler, vxREAD));
+    }
+    else {
+        vxWRITE.Store(coord, 0.0);
     }
 
     // y velocities
     if (!isSolid(coord - int3(0, 1, 0), solidMap) && !isSolid(coord, solidMap)) {
         // find center of back face
-        float3 backFace = float3(coord) - (float3(0.5) - float3(0, 0.5, 0));
-        float3 vel = velocityAt(backFace, linearSampler, vxREAD, vyREAD, vzREAD);
+        float3 backFace = float3(coord) - float3(0.5, 0, 0.5);
+        float3 vel = velocityAt(backFace, linearSampler);
         float3 prevPos = backFace - vel * dt;
         vyWRITE.Store(coord, sampleVy(prevPos, linearSampler, vyREAD));
+    }
+    else {
+        vyWRITE.Store(coord, 0.0);
     }
 
     // z velocities
     if (!isSolid(coord - int3(0, 0, 1), solidMap) && !isSolid(coord, solidMap)) {
         // find center of bottom face
-        float3 bottomFace = float3(coord) - (float3(0.5) - float3(0, 0, 0.5));
-        float3 vel = velocityAt(bottomFace, linearSampler, vxREAD, vyREAD, vzREAD);
+        float3 bottomFace = float3(coord) - float3(0.5, 0.5, 0);
+        float3 vel = velocityAt(bottomFace, linearSampler);
         float3 prevPos = bottomFace - vel * dt;
         vzWRITE.Store(coord, sampleVz(prevPos, linearSampler, vzREAD));
+    }
+    else {
+        vzWRITE.Store(coord, 0.0);
     }
 }
 
@@ -42,15 +51,10 @@ void main(uint3 dispatchThreadID: SV_DispatchThreadID) {
     densityImageWRITE.GetDimensions(dims.x, dims.y, dims.z);
     if (any(coord >= dims)) return;
 
-    densityImageWRITE[coord] = densityImageREAD[coord];
-    vxWRITE[coord] = vxREAD[coord];
-    vyWRITE[coord] = vyREAD[coord];
-    vzWRITE[coord] = vzREAD[coord];
-    pressureMapWRITE[coord] = pressureMapREAD[coord];
+    copyPingToPing(coord, dims);
 
-    if (coord.x == dims.x - 1) vxWRITE[coord + int3(1, 0, 0)] = vxREAD[coord + int3(1, 0, 0)];
-    if (coord.y == dims.y - 1) vyWRITE[coord + int3(0, 1, 0)] = vyREAD[coord + int3(0, 1, 0)];
-    if (coord.z == dims.z - 1) vzWRITE[coord + int3(0, 0, 1)] = vzREAD[coord + int3(0, 0, 1)];
+    // skip boundary cells
+    if (coord.x == dims.x - 1 || coord.y == dims.y - 1 || coord.z == dims.z - 1 || coord.x == 0 || coord.y == 0 || coord.z == 0) return;
 
     // do semi lagrangian advection
     semiLagrangianAdvectVelocities(coord);

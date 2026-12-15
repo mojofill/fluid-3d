@@ -25,7 +25,7 @@ public:
     Pipeline advectVelocitiesPipeline;
     Pipeline solvePressurePipeline;
     Pipeline applyPressureForcePipeline;
-    Pipeline advectSmokePipeline;
+    Pipeline advectScalarsPipeline;
     Pipeline persistDataPipeline;
 
     void init(VulkanContext *vko);

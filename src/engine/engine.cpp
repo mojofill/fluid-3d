@@ -2,16 +2,29 @@
 #include <iostream>
 #include <chrono>
 
-#define GRAVITY 0.0f
+#define GRAVITY 1000.0f
 #define DELTA_TIME 0.01
-#define WEIGHT_SOR 1.75f
+#define WEIGHT_SOR 1.5f
 #define NUM_PRESSURE_SOLVE_ITERATIONS 10
-#define FLUID_DENSITY 1000.0f
+#define FLUID_DENSITY 1.0f
 #define NUM_SUBSTEPS 2
+#define COOLING_COEFFICIENT 0.0
+#define AMBIENT_TEMPERATURE 0
+#define BUOYANT_FORCE_COEFFICIENT 100
+#define SMOKE_BUOYANCY_COEFFICIENT 100
+#define DENSITY_DISSIPATION_COEFFICIENT 0
+#define VISCOSITY_COEFFICIENT 0
 
 void Engine::init(VulkanContext *vko) {
+    // must check viscosity time step restriction
+    if (VISCOSITY_COEFFICIENT > 0 && DELTA_TIME / (float) NUM_SUBSTEPS > 1 / ((6.0f * VISCOSITY_COEFFICIENT))) {
+        std::cout << "fatal: simulation is numerically unstable. must decrease delta time, or decrease viscosity coefficient" << std::endl;
+        std::exit(1);
+    }
+
     this->vko = vko;
     vko->engine = this;
+    vko->resources = &resources;
     vko->numSubsteps = NUM_SUBSTEPS;
     vko->numPressureSolveIteration = NUM_PRESSURE_SOLVE_ITERATIONS;
     buffers.init(vko);
@@ -30,6 +43,7 @@ void Engine::init(VulkanContext *vko) {
 
     // initialize all resources
     resources.createDensityImages(maxXYZ.x - minXYZ.x, maxXYZ.y - minXYZ.y, maxXYZ.z - minXYZ.z);
+    resources.createTemperatureImages(maxXYZ.x - minXYZ.x, maxXYZ.y - minXYZ.y, maxXYZ.z - minXYZ.z);
     resources.createStorageImage(vko->width, vko->height);
     resources.createXVelocitiesImages(dimensions.x, dimensions.y, dimensions.z);
     resources.createYVelocitiesImages(dimensions.x, dimensions.y, dimensions.z);
@@ -81,9 +95,9 @@ void Engine::init(VulkanContext *vko) {
     );
     pipelines.createComputePipeline(
         &descriptors,
-        &pipelines.advectSmokePipeline.pipeline,
-        &pipelines.advectSmokePipeline.layout,
-        "./src/assets/spvs/advectSmoke.spv"
+        &pipelines.advectScalarsPipeline.pipeline,
+        &pipelines.advectScalarsPipeline.layout,
+        "./src/assets/spvs/advectScalars.spv"
     );
     pipelines.createComputePipeline(
         &descriptors,
@@ -110,10 +124,31 @@ void Engine::destroy() {
 
 void keyCallback(GLFWwindow* window, int key, int scancode, int action, int mods) {
     VulkanContext *vko = (VulkanContext*) glfwGetWindowUserPointer(window);
+    if (key == GLFW_KEY_ESCAPE && action == GLFW_RELEASE) {
+        glfwSetWindowShouldClose(window, GLFW_TRUE);
+    }
     if (key == GLFW_KEY_F11 && action == GLFW_RELEASE) {
-        vko->fullscreen = !vko->fullscreen;
-        GLFWmonitor *monitor = vko->fullscreen ? glfwGetPrimaryMonitor() : NULL;
-        glfwSetWindowMonitor(window, monitor, 0, 0, vko->width, vko->height, GLFW_DONT_CARE);
+        vko->borderless = !vko->borderless;
+        GLFWmonitor* monitor = glfwGetPrimaryMonitor();
+        const GLFWvidmode* mode = glfwGetVideoMode(monitor);
+
+        if (vko->borderless) {
+            // 1. Un-maximize first so Windows lets you resize/reposition freely
+            glfwRestoreWindow(window);
+
+            // 2. Remove title bar and cover the entire monitor
+            int xpos, ypos;
+            glfwGetMonitorPos(monitor, &xpos, &ypos);
+            glfwSetWindowAttrib(window, GLFW_DECORATED, GLFW_FALSE);
+            glfwSetWindowPos(window, xpos, ypos);
+            glfwSetWindowSize(window, mode->width, mode->height);
+        } else {
+            // Restore title bar and let the OS maximize cleanly above the taskbar
+            glfwSetWindowAttrib(window, GLFW_DECORATED, GLFW_TRUE);
+            glfwMaximizeWindow(window);
+        }
+
+        vko->framebufferResized = 1;
     }
     if (key == GLFW_KEY_P && action == GLFW_RELEASE) {
         vko->paused = !vko->paused;
@@ -151,9 +186,6 @@ void Engine::mainLoop() {
 
     while (!glfwWindowShouldClose(vko->device.window)) {
         glfwPollEvents();
-        if (glfwGetKey(vko->device.window, GLFW_KEY_ESCAPE)) {
-            glfwSetWindowShouldClose(vko->device.window, VK_TRUE);
-        }
         // get delta time
         auto currentTime = clock::now();
         std::chrono::duration<float, std::milli> deltaTime = currentTime - lastTime;
@@ -180,7 +212,13 @@ void Engine::mainLoop() {
             .dt = DELTA_TIME / (float) NUM_SUBSTEPS,
             .weightSOR = WEIGHT_SOR,
             .density = FLUID_DENSITY,
-            .fast = vko->fast
+            .fast = vko->fast,
+            .coolingCoefficient = COOLING_COEFFICIENT,
+            .ambientTemperature = AMBIENT_TEMPERATURE,
+            .buoyantForceCoefficient = BUOYANT_FORCE_COEFFICIENT,
+            .smokeBuoyancyCoefficient = SMOKE_BUOYANCY_COEFFICIENT,
+            .densityDissipationCoefficient = DENSITY_DISSIPATION_COEFFICIENT,
+            .viscosityCoefficient = VISCOSITY_COEFFICIENT
         };
         memcpy(buffers.uniformBuffersMapped[currentFrame], &uni, sizeof(uni));
         vko->frameCount++;

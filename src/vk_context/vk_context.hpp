@@ -14,7 +14,7 @@ public:
 
     // information glfw can transport back and forth via window user pointer
     uint32_t framebufferResized = 0;
-    bool fullscreen = false;
+    bool borderless = false;
 
     uint32_t ping = 0;
     uint32_t frameCount = 0;
@@ -26,6 +26,7 @@ public:
     bool paused = false;
 
     void *engine; // bang!! can just store the raw pointer. isnt that so cool??
+    void *resources; // same thing here
 
     void init();
     void destroy();

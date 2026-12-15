@@ -22,6 +22,7 @@ private:
 public:
     Image storageImage;
     Image densityImages[2];
+    Image temperatureImages[2];
     Image xVelocitiesImages[2];
     Image yVelocitiesImages[2];
     Image zVelocitiesImages[2];
@@ -34,6 +35,7 @@ public:
 
     // resource initializers
     void createDensityImages(int width, int length, int height);
+    void createTemperatureImages(int width, int length, int height);
     void createStorageImage(int width, int height);
     void createXVelocitiesImages(int width, int length, int height);
     void createYVelocitiesImages(int width, int length, int height);

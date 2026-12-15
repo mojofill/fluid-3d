@@ -24,7 +24,7 @@ public:
     VkQueue graphicsQueue;
     VkQueue presentQueue;
     GLFWwindow* window;
-    bool fullscreen;
+    bool borderless;
     void destroy();
     void init(int &width, int &height);
 };
