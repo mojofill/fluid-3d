@@ -89,7 +89,7 @@ void main(uint3 dispatchThreadID : SV_DispatchThreadID) {
             float density = smokeData.w;
             float3 smokeColor = smokeData.xyz;
             float temp = temperatureImageREAD.SampleLevel(linearSampler, (currPos - minXYZ.xyz) / (maxXYZ.xyz - minXYZ.xyz), 0);
-            smokeColor = lerp(float3(0, 0, 0.2), float3(1, 0.3, 0.2), temp / 500.0f);
+            smokeColor = lerp(float3(0, 0, 0.1), float3(1, 0.3, 0.2), temp / 250.0f);
             float3 stepExtinction = density * extinctionCoefficient * stepSize;
             float3 stepTransmittance = exp(-stepExtinction);
 

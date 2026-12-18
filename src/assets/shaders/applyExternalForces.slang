@@ -1,17 +1,5 @@
 import utils;
 
-float laplacian(Texture3D<float> field, int3 coord) {
-    float left   = field[coord - int3(1, 0, 0)];
-    float back   = field[coord - int3(0, 1, 0)];
-    float bottom = field[coord - int3(0, 0, 1)];
-    float right  = field[coord + int3(1, 0, 0)];
-    float front  = field[coord + int3(0, 1, 0)];
-    float top    = field[coord + int3(0, 0, 1)];
-    float center = field[coord];
-
-    return (left + back + bottom + right + front + top - 6 * center);
-}
-
 [shader("compute")]
 [numthreads(8, 8, 8)]
 void main(uint3 dispatchThreadID: SV_DispatchThreadID) {
@@ -45,9 +33,9 @@ void main(uint3 dispatchThreadID: SV_DispatchThreadID) {
     // viscosity = viscosityCoefficient * laplacian of velocity
     // compute laplacian for each velocity component individually
 
-    fx += viscosityCoefficient * laplacian(vxREAD, coord);
-    fy += viscosityCoefficient * laplacian(vyREAD, coord);
-    fz += viscosityCoefficient * laplacian(vzREAD, coord);
+    fx += viscosityCoefficient * laplacian(vxWRITE, coord);
+    fy += viscosityCoefficient * laplacian(vyWRITE, coord);
+    fz += viscosityCoefficient * laplacian(vzWRITE, coord);
     
     // apply net force
     vx += fx * dt;

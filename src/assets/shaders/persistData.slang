@@ -14,13 +14,8 @@ void main(uint3 dispatchThreadID: SV_DispatchThreadID) {
     float3 M = maxXYZ.xyz;
 
     float3 p = coord - 0.5 * float3(dims);
-
-    // persist velocity
-    float h = M.z - m.z;
-    float3 low = float3(m.x * 0.125, m.y * 0.125, m.z + 2);
-    float3 high = float3(M.x * 0.125, M.y * 0.125, M.z - 2);
-    
-    // if (all(p > low) && all(p < high)) vzWRITE[coord] = 250;
+    float3 low;
+    float3 high;
 
     // persist density
     float s = 10;
@@ -43,40 +38,27 @@ void main(uint3 dispatchThreadID: SV_DispatchThreadID) {
         else if (p.x >= mx && p.y < my) c = c3;
         else c = c4;
         for (int i = -1; i <= 1; i += 2) {
-            densityImageWRITE[coord + int3(i * 50, 0, 0)] = float4(c, d);
+            densityImageWRITE[coord] = float4(c, d);
         }
     }
 
     // persist temperature
-    // low = float3(m.x * 0.5, m.y * 0.5, m.z + 2);
-    // high = float3(M.x * 0.5, M.y * 0.5, m.z + 10);
-
-    // if (all(p > low) && all(p < high)) {
-    //     temperatureImageWRITE[coord] = 1000.0f;
-    // }
-
-    // low = float3(m.x * 0.25, m.y * 0.25, m.z + 2);
-    // high = float3(M.x * 0.25, M.y * 0.25, m.z + 20);
-
-    // if (all(p > low) && all(p < high)) {
-    //     temperatureImageWRITE[coord] = 1250.0f;
-    // }
-
     low = float3(-s, -s, m.z + 2);
     high = float3(s, s, m.z + 30);
 
     if (all(p > low) && all(p < high)) {
-        for (int i = -1; i <= 1; i += 2) {
-            temperatureImageWRITE[coord + int3(i * 50, 0, 0)] = 500.0f;
-        }
+        temperatureImageWRITE[coord] = 1000.0f;
     }
 
-    s = 20;
-
-    low = float3(-s, -s, M.z - 10);
-    high = float3(s, s, M.z - 2);
-
-    if (all(p > low) && all(p < high)) {
-        // temperatureImageWRITE[coord] = 0.0f;
-    }
+    // s = 10;
+    // float k = 70;
+    // for (int y = -1; y <= 1; y += 2) {
+    //     for (int x = -1; x <= 1; x += 2) {
+    //         low = float3(-s + x * k, -s + y * k, M.z - 30);
+    //         high = float3(s + x * k, s + y * k, M.z);
+    //         if (all(p > low) && all(p < high)) {
+    //             temperatureImageWRITE[coord] = 0.0f;
+    //         }
+    //     }
+    // }
 }

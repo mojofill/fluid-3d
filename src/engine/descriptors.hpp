@@ -23,6 +23,7 @@ typedef struct UniformBufferObject {
     float smokeBuoyancyCoefficient;
     float densityDissipationCoefficient;
     float viscosityCoefficient;
+    float temperatureDiffusionCoefficient;
 } UniformBufferObject;
 
 typedef struct PushConstants {

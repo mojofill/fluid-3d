@@ -11,35 +11,25 @@ void main(uint3 dispatchThreadID: SV_DispatchThreadID) {
     densityImageWRITE.GetDimensions(dims.x, dims.y, dims.z);
     if (any(coord >= dims)) return;
 
-    densityImageWRITE[coord] = densityImageREAD[coord];
-    vxWRITE[coord] = vxREAD[coord];
-    vyWRITE[coord] = vyREAD[coord];
-    vzWRITE[coord] = vzREAD[coord];
-    pressureMapWRITE[coord] = pressureMapREAD[coord];
-
-    if (coord.x == dims.x - 1) vxWRITE[coord + int3(1, 0, 0)] = vxREAD[coord + int3(1, 0, 0)];
-    if (coord.y == dims.y - 1) vyWRITE[coord + int3(0, 1, 0)] = vyREAD[coord + int3(0, 1, 0)];
-    if (coord.z == dims.z - 1) vzWRITE[coord + int3(0, 0, 1)] = vzREAD[coord + int3(0, 0, 1)];
-
-    densityImageWRITE.Store(coord, 0);
+    densityImageWRITE[coord] = 0;
+    temperatureImageWRITE[coord] = 0;
+    pressureMapWRITE[coord] = 0;
 
     // initialize velocity
-    vxWRITE.Store(coord, 0);
-    if (coord.x == dims.x - 1) vxWRITE.Store(coord + int3(1,0,0), 0);
+    vxWRITE[coord] = 0;
+    if (coord.x == dims.x - 1) vxWRITE[coord + int3(1,0,0)] = 0;
 
-    vyWRITE.Store(coord, 0);
-    if (coord.y == dims.y - 1) vyWRITE.Store(coord + int3(0,1,0), 0);
+    vyWRITE[coord] = 0;
+    if (coord.y == dims.y - 1) vyWRITE[coord + int3(0,1,0)] = 0;
 
-    vzWRITE.Store(coord, 0);
-    if (coord.z == dims.z - 1) vzWRITE.Store(coord + int3(0,0,1), 0);
+    vzWRITE[coord] = 0;
+    if (coord.z == dims.z - 1) vzWRITE[coord + int3(0,0,1)] = 0;
 
     // initialize solid map
     if (any(coord == int3(0)) || any(coord == dims - int3(1))) {
-        solidMap.Store(coord, 1);
+        solidMap[coord] = 1;
     }
     else {
-        solidMap.Store(coord, 0);
+        solidMap[coord] = 0;
     }
-
-    pressureMapWRITE.Store(coord, 0);
 }

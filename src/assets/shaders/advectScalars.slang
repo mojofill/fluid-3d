@@ -46,4 +46,8 @@ void main(uint3 dispatchThreadID: SV_DispatchThreadID) {
     float4 density = densityImageWRITE[coord];
     density.w -= densityDissipationCoefficient * density.w * dt;
     densityImageWRITE[coord] = density;
+
+    // temperature diffusion
+    temperatureImageWRITE[coord] = temperatureImageWRITE[coord] + temperatureDiffusionCoefficient * laplacian(temperatureImageWRITE, coord) * dt;
+    // must pass in temperatureWRITE since temperature already altered
 }

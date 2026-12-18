@@ -14,11 +14,18 @@
 #define SMOKE_BUOYANCY_COEFFICIENT 100
 #define DENSITY_DISSIPATION_COEFFICIENT 0
 #define VISCOSITY_COEFFICIENT 0
+#define TEMPERATURE_DIFFUSION_COEFFICIENT 0
 
 void Engine::init(VulkanContext *vko) {
     // must check viscosity time step restriction
     if (VISCOSITY_COEFFICIENT > 0 && DELTA_TIME / (float) NUM_SUBSTEPS > 1 / ((6.0f * VISCOSITY_COEFFICIENT))) {
         std::cout << "fatal: simulation is numerically unstable. must decrease delta time, or decrease viscosity coefficient" << std::endl;
+        std::exit(1);
+    }
+
+    // as well as temperature diffusion stability restriction
+    if (TEMPERATURE_DIFFUSION_COEFFICIENT > 0 && TEMPERATURE_DIFFUSION_COEFFICIENT * DELTA_TIME / (float) NUM_SUBSTEPS > 1 / 6.0f) {
+        std::cout << "fatal: simulation is numerically unstable. must decrease delta time, or decrease diffusion coefficient" << std::endl;
         std::exit(1);
     }
 
@@ -170,9 +177,9 @@ void Engine::initializeData() {
     for (int i = 0; i < 2; i++) {
         recorder.initializationComputeShader(vko->ping, commandBuffer);
         vko->ping = 1 - vko->ping;
-        recorder.persistDataComputeShader(vko->ping, commandBuffer);
-        vko->ping = 1 - vko->ping;
     }
+    recorder.persistDataComputeShader(vko->ping, commandBuffer);
+    vko->ping = 1 - vko->ping;
     vko->endSingleTimeCommand(commandBuffer);
 }
 
@@ -218,7 +225,8 @@ void Engine::mainLoop() {
             .buoyantForceCoefficient = BUOYANT_FORCE_COEFFICIENT,
             .smokeBuoyancyCoefficient = SMOKE_BUOYANCY_COEFFICIENT,
             .densityDissipationCoefficient = DENSITY_DISSIPATION_COEFFICIENT,
-            .viscosityCoefficient = VISCOSITY_COEFFICIENT
+            .viscosityCoefficient = VISCOSITY_COEFFICIENT,
+            .temperatureDiffusionCoefficient = TEMPERATURE_DIFFUSION_COEFFICIENT
         };
         memcpy(buffers.uniformBuffersMapped[currentFrame], &uni, sizeof(uni));
         vko->frameCount++;
