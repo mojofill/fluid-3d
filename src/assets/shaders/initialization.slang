@@ -1,8 +1,5 @@
 import utils;
 
-// do some 3d perlin noise
-// alright my next step is to turn this into 3d smoke. that is, give it some velocity and pressure
-
 [shader("compute")]
 [numthreads(8, 8, 8)]
 void main(uint3 dispatchThreadID: SV_DispatchThreadID) {
@@ -29,7 +26,25 @@ void main(uint3 dispatchThreadID: SV_DispatchThreadID) {
     if (any(coord == int3(0)) || any(coord == dims - int3(1))) {
         solidMap[coord] = 1;
     }
-    else {
-        solidMap[coord] = 0;
+
+    dims -= int3(1);
+
+    Face xLow  = Face(int3(0), int3(0, dims.y, dims.z));
+    Face xHigh = Face(int3(dims.x, 0, 0), dims);
+    Face yLow  = Face(int3(0), int3(dims.x, 0, dims.z));
+    Face yHigh = Face(int3(0, dims.y, 0), dims);
+    Face zLow  = Face(int3(0), int3(dims.x, dims.y, 0));
+    Face zHigh = Face(int3(0, 0, dims.z), dims);
+    if (
+        // inFace(xLow, coord)  ||
+        // inFace(xHigh, coord) ||
+        // inFace(yLow, coord)  ||
+        // inFace(yHigh, coord) ||
+        // inFace(zLow, coord)  ||
+        // inFace(zHigh, coord) ||
+        false
+    ) {
+        solidMap[coord] = 1;
     }
+    else solidMap[coord] = 0;
 }

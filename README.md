@@ -126,4 +126,4 @@ Fluid Simulation:
     5. Advect scalars (smoke, temperature, humidity, etc)
 ```
 
-This is the entire simulation for one time step $\Delta t$. 
+This is the entire simulation for one time step $\Delta t$.

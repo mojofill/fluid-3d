@@ -48,6 +48,6 @@ void main(uint3 dispatchThreadID: SV_DispatchThreadID) {
     densityImageWRITE[coord] = density;
 
     // temperature diffusion
-    temperatureImageWRITE[coord] = temperatureImageWRITE[coord] + temperatureDiffusionCoefficient * laplacian(temperatureImageWRITE, coord) * dt;
+    temperatureImageWRITE[coord] = temperatureImageWRITE[coord] + temperatureDiffusionCoefficient * laplacian(temperatureImageWRITE, dims, coord) * dt;
     // must pass in temperatureWRITE since temperature already altered
 }

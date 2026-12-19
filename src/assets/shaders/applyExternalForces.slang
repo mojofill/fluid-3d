@@ -23,8 +23,8 @@ void main(uint3 dispatchThreadID: SV_DispatchThreadID) {
 
     // buoyancy force
     temperatureImageREAD.GetDimensions(dims.x, dims.y, dims.z);
-    float temp = temperatureImageREAD.SampleLevel(linearSampler, (coord - float3(0, 0, 0.5)) / float3(dims), 0);
-    float density = densityImageREAD.SampleLevel(linearSampler, (coord - float3(0, 0, 0.5)) / float3(dims), 0).w;
+    float temp = temperatureImageREAD.SampleLevel(linearSampler, (coord + float3(0.5, 0.5, 0)) / float3(dims), 0);
+    float density = densityImageREAD.SampleLevel(linearSampler, (coord + float3(0.5, 0.5, 0)) / float3(dims), 0).w;
     float buoyantForce = buoyantForceCoefficient * (temp - ambientTemperature) - smokeBuoyancyCoefficient * density;
     fz += buoyantForce;
 
@@ -33,9 +33,9 @@ void main(uint3 dispatchThreadID: SV_DispatchThreadID) {
     // viscosity = viscosityCoefficient * laplacian of velocity
     // compute laplacian for each velocity component individually
 
-    fx += viscosityCoefficient * laplacian(vxWRITE, coord);
-    fy += viscosityCoefficient * laplacian(vyWRITE, coord);
-    fz += viscosityCoefficient * laplacian(vzWRITE, coord);
+    fx += viscosityCoefficient * laplacian(vxWRITE, dims, coord);
+    fy += viscosityCoefficient * laplacian(vyWRITE, dims, coord);
+    fz += viscosityCoefficient * laplacian(vzWRITE, dims, coord);
     
     // apply net force
     vx += fx * dt;

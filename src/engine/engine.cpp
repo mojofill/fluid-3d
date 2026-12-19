@@ -38,13 +38,12 @@ void Engine::init(VulkanContext *vko) {
     images.init(vko);
     resources.init(vko, &buffers, &images);
 
-    glm::vec3 minXYZ = glm::vec3(-10,-10,-10);
-    glm::vec3 maxXYZ = glm::vec3( 10, 10, 10);
+    float w = 200;
+    float l = 200;
+    float h = 400;
 
-    float s = 10;
-
-    minXYZ *= s;
-    maxXYZ *= s;
+    glm::vec3 minXYZ = glm::vec3(-w*0.5,-l*0.5,-h*0.5);
+    glm::vec3 maxXYZ = glm::vec3( w*0.5, l*0.5, h*0.5);
 
     glm::ivec3 dimensions = maxXYZ - minXYZ;
 

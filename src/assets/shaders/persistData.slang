@@ -47,18 +47,6 @@ void main(uint3 dispatchThreadID: SV_DispatchThreadID) {
     high = float3(s, s, m.z + 30);
 
     if (all(p > low) && all(p < high)) {
-        temperatureImageWRITE[coord] = 1000.0f;
+        temperatureImageWRITE[coord] = 250.0f;
     }
-
-    // s = 10;
-    // float k = 70;
-    // for (int y = -1; y <= 1; y += 2) {
-    //     for (int x = -1; x <= 1; x += 2) {
-    //         low = float3(-s + x * k, -s + y * k, M.z - 30);
-    //         high = float3(s + x * k, s + y * k, M.z);
-    //         if (all(p > low) && all(p < high)) {
-    //             temperatureImageWRITE[coord] = 0.0f;
-    //         }
-    //     }
-    // }
 }

@@ -9,7 +9,7 @@ void semiLagrangianAdvectVelocities(in int3 coord) {
     // x velocities
     if (!isSolid(coord - int3(1, 0, 0), solidMap) && !isSolid(coord, solidMap)) {
         // find center of left face
-        float3 leftFace = float3(coord) - float3(0, 0.5, 0.5);
+        float3 leftFace = float3(coord) + float3(0, 0.5, 0.5);
         float3 vel = velocityAt(leftFace, linearSampler);
         float3 prevPos = leftFace - vel * dt;
         vxWRITE.Store(coord, sampleVx(prevPos, linearSampler, vxREAD));
@@ -21,7 +21,7 @@ void semiLagrangianAdvectVelocities(in int3 coord) {
     // y velocities
     if (!isSolid(coord - int3(0, 1, 0), solidMap) && !isSolid(coord, solidMap)) {
         // find center of back face
-        float3 backFace = float3(coord) - float3(0.5, 0, 0.5);
+        float3 backFace = float3(coord) + float3(0.5, 0, 0.5);
         float3 vel = velocityAt(backFace, linearSampler);
         float3 prevPos = backFace - vel * dt;
         vyWRITE.Store(coord, sampleVy(prevPos, linearSampler, vyREAD));
@@ -33,7 +33,7 @@ void semiLagrangianAdvectVelocities(in int3 coord) {
     // z velocities
     if (!isSolid(coord - int3(0, 0, 1), solidMap) && !isSolid(coord, solidMap)) {
         // find center of bottom face
-        float3 bottomFace = float3(coord) - float3(0.5, 0.5, 0);
+        float3 bottomFace = float3(coord) + float3(0.5, 0.5, 0);
         float3 vel = velocityAt(bottomFace, linearSampler);
         float3 prevPos = bottomFace - vel * dt;
         vzWRITE.Store(coord, sampleVz(prevPos, linearSampler, vzREAD));

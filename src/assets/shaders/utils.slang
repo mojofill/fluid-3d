@@ -98,6 +98,15 @@ public struct BoundingBox {
     public float3 maxXYZ;
 };
 
+public struct Face {
+    public int3 low;
+    public int3 high;
+};
+
+public bool inFace(Face face, int3 point) {
+    return all(face.low <= point) && all(point <= face.high);
+}
+
 // can probably improve this, but doesnt matter for now
 public bool intersectBB(Ray ray, BoundingBox bb, out float tmin, out float tmax) {
     ray.dir = normalize(ray.dir);
@@ -164,21 +173,21 @@ public Ray createCameraRay(in Camera camera, in int2 coord, in int2 imgSize) {
 public float sampleVx(float3 p, SamplerState linearSampler, Texture3D<float> vxREAD) {
     int3 dims;
     vxREAD.GetDimensions(dims.x, dims.y, dims.z);
-    float3 uvw = (p + float3(1.0, 0.5, 0.5)) / float3(dims); // vx has one more cell on x axis, thus need to add 0.5 cell more to proper interpolation
+    float3 uvw = (p + float3(0.5, 0.0, 0.0)) / float3(dims); // vx has one more cell on x axis, thus need to add 0.5 cell more to proper interpolation
     return vxREAD.SampleLevel(linearSampler, uvw, 0);
 }
 
 public float sampleVy(float3 p, SamplerState linearSampler, Texture3D<float> vyREAD) {
     int3 dims;
     vyREAD.GetDimensions(dims.x, dims.y, dims.z);
-    float3 uvw = (p + float3(0.5, 1.0, 0.5)) / float3(dims);
+    float3 uvw = (p + float3(0.0, 0.5, 0.0)) / float3(dims);
     return vyREAD.SampleLevel(linearSampler, uvw, 0);
 }
 
 public float sampleVz(float3 p, SamplerState linearSampler, Texture3D<float> vzREAD) {
     int3 dims;
     vzREAD.GetDimensions(dims.x, dims.y, dims.z);
-    float3 uvw = (p + float3(0.5, 0.5, 1.0)) / float3(dims);
+    float3 uvw = (p + float3(0.0, 0.0, 0.5)) / float3(dims);
     return vzREAD.SampleLevel(linearSampler, uvw, 0);
 }
 
@@ -191,9 +200,13 @@ public float3 velocityAt(float3 p, SamplerState linearSampler) {
 }
 
 public bool isSolid(int3 coord, RWTexture3D<uint> solidMap) {
-    int3 dimensions;
-    solidMap.GetDimensions(dimensions.x, dimensions.y, dimensions.z);
-    if (any(coord < 0) || any(coord >= dimensions)) return true;
+    int3 dims;
+    solidMap.GetDimensions(dims.x, dims.y, dims.z);
+    // boundary resolution
+    if (any(coord < 0) || any(coord >= dims)) {
+        // leave everything else open, only allow the solid map to affect things
+        return false;
+    }
     else return solidMap[coord] == 1;
 }
 
@@ -216,14 +229,30 @@ public void copyPingToPing(int3 coord, int3 dims) {
     if (coord.z == dims.z - 1) vzWRITE[coord + int3(0, 0, 1)] = vzREAD[coord + int3(0, 0, 1)];
 }
 
-public float laplacian(RWTexture3D<float> field, int3 coord) {
-    float left = field[coord - int3(1, 0, 0)];
-    float back = field[coord - int3(0, 1, 0)];
+public float laplacian(RWTexture3D<float> field, int3 dims, int3 coord) {
+    int flowLeft   = any(coord + int3(-1, 0, 0) < 0) || any(coord + int3(-1, 0, 0) >= dims) ? 0 : 1;
+    int flowBack   = any(coord + int3(0, -1, 0) < 0) || any(coord + int3(0, -1, 0) >= dims) ? 0 : 1;
+    int flowBottom = any(coord + int3(0, 0, -1) < 0) || any(coord + int3(0, 0, -1) >= dims) ? 0 : 1;
+    int flowRight  = any(coord + int3(1, 0, 0) < 0) || any(coord + int3(1, 0, 0) >= dims) ? 0 : 1;
+    int flowFront  = any(coord + int3(0, 1, 0) < 0) || any(coord + int3(0, 1, 0) >= dims) ? 0 : 1;
+    int flowTop    = any(coord + int3(0, 0, 1) < 0) || any(coord + int3(0, 0, 1) >= dims) ? 0 : 1;
+
+    float left   = field[coord - int3(1, 0, 0)];
+    float back   = field[coord - int3(0, 1, 0)];
     float bottom = field[coord - int3(0, 0, 1)];
-    float right = field[coord + int3(1, 0, 0)];
-    float front = field[coord + int3(0, 1, 0)];
-    float top = field[coord + int3(0, 0, 1)];
+    float right  = field[coord + int3(1, 0, 0)];
+    float front  = field[coord + int3(0, 1, 0)];
+    float top    = field[coord + int3(0, 0, 1)];
     float center = field[coord];
 
-    return (left + back + bottom + right + front + top - 6 * center);
+    int flow = flowBack + flowBottom + flowFront + flowLeft + flowRight + flowTop;
+
+    return
+        flowLeft * left +
+        flowBack * back +
+        flowBottom * bottom +
+        flowRight * right +
+        flowFront * front +
+        flowTop * top -
+        flow * center;
 }
