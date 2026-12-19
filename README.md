@@ -15,9 +15,10 @@ $\rho=$ density of the fluid. If we model the fluid as an incompressible fluid, 
 
 $u$ is the velocity field. More specifically, $u$ is a variable dependent on four variables. $u(x,y,z,t)$ is a vector field that takes in for input a position $(x,y,z)$ and time $t$. $\frac{\partial u}{\partial t}$ is the partial derivative of $u$ with respect to $t$. This means at a specific point $\bar x=(x,y,z)$, $\frac{\partial u}{\partial t}$ describes the rate of change of the velocity at $\bar x$ with respect to time $t$.
 
-$(u\cdot \nabla)u$ is the advection term. Recall that $\nabla$, pronounced "del", is the vector differential operator. Namely, $\nabla = (\frac{\partial}{\partial x}, \frac{\partial}{\partial y}, \frac{\partial}{\partial z})$ in $\R^3$. We can define $u\cdot\nabla=u_x\frac{\partial}{\partial x}+u_y\frac{\partial}{\partial y}+u_z\frac{\partial}{\partial z}$. This is called a **single scalar differential operator**. Notice that applying this operator to a field preserves its type. Let $r$ be a scalar field (such as density or temperature). Applying the scalar operator: $(u\cdot \nabla)r=u_x\frac{\partial r}{\partial x}+u_y\frac{\partial r}{\partial y}+u_z\frac{\partial r}{\partial z}$. Since $\frac{\partial r}{\partial x_i}$ is a scalar, the whole expression is a scalar.
+$(u\cdot \nabla)u$ is the advection term. Recall that $\nabla$, pronounced "del", is the vector differential operator. Namely, $\nabla = (\frac{\partial}{\partial x}, \frac{\partial}{\partial y}, \frac{\partial}{\partial z})$ in $\mathbb{R}^3$. We can define $u\cdot\nabla=u_x\frac{\partial}{\partial x}+u_y\frac{\partial}{\partial y}+u_z\frac{\partial}{\partial z}$. This is called a **single scalar differential operator**. Notice that applying this operator to a field preserves its type. Let $r$ be a scalar field (such as density or temperature). Applying the scalar operator: $(u\cdot \nabla)r=u_x\frac{\partial r}{\partial x}+u_y\frac{\partial r}{\partial y}+u_z\frac{\partial r}{\partial z}$. Since $\frac{\partial r}{\partial x_i}$ is a scalar, the whole expression is a scalar.
 
 Applying this to a velocity field such as $u$ is a bit different. Since $(u\cdot \nabla)$ is a scalar operator, applying it to a vector simply distributes the operator across each scalar component individually. Let's examine $(u\cdot \nabla)u$. We have:
+
 $$(u\cdot \nabla)u=\begin{bmatrix}
 (u\cdot \nabla)u_x\\
 (u\cdot \nabla)u_y\\
@@ -48,6 +49,7 @@ The first term on the left hand side is $-\nabla p$. This is the negative gradie
 The second term is the viscosity term, $\nu\nabla^2u$. $\nu$ is the viscosity coefficient, determines how strong the viscosity force is. The more interesting part is $\nabla^2u$, which is called the Laplacian. This is the "divergence of the gradient" of $u$. More concretely, $\nabla^2u=\nabla\cdot(\nabla u)$. One question that rises is: how do we discretize this term?
 
 For a regular gradient, this is simple enough. Consider a scalar field $q$. To discretize $\nabla q$, we can do:
+
 $$\nabla q=\begin{pmatrix}
 \frac{\partial q}{\partial x}\\
 \frac{\partial q}{\partial y}\\
@@ -57,7 +59,9 @@ $$\nabla q=\begin{pmatrix}
 \frac{q_{i,j+1,k}-q_{i,j,k}}{h}\\
 \frac{q_{i,j,k+1}-q_{i,j,k}}{h}
 \end{pmatrix}$$
+
 Similarly, for the divergence $\nabla\cdot q$, we can do:
+
 $$\nabla\cdot q=
 \frac{\partial q}{\partial x}
 +\frac{\partial q}{\partial y}
@@ -68,6 +72,7 @@ $$\nabla\cdot q=
 $$
 
 For the Laplacian, we must do:
+
 $$\nabla^2 q=\nabla\cdot(\nabla q)=\nabla \cdot \begin{pmatrix}
 \frac{\partial q}{\partial x}\\
 \frac{\partial q}{\partial y}\\
@@ -78,7 +83,9 @@ $$\nabla^2 q=\nabla\cdot(\nabla q)=\nabla \cdot \begin{pmatrix}
 \frac{\partial^2q}{\partial z^2}
 $$
 
-WLOG, we can discretize $$\frac{\partial^2q}{\partial x^2}\approx\frac{\frac{\partial q_{i+1,j,k}}{\partial x}-\frac{\partial q_{i,j,k}}{\partial x}}{h}\approx\frac{\frac{q_{i+1,j,k}-q_{i,j,k}}{h}-\frac{q_{i,j,k}-q_{i-1,j,k}}{h}}{h}=\frac{q_{i+1,j,k}+q_{i-1,j,k}-2q_{i,j,k}}{h^2}$$
+WLOG, we can discretize 
+
+$$\frac{\partial^2q}{\partial x^2}\approx\frac{\frac{\partial q_{i+1,j,k}}{\partial x}-\frac{\partial q_{i,j,k}}{\partial x}}{h}\approx\frac{\frac{q_{i+1,j,k}-q_{i,j,k}}{h}-\frac{q_{i,j,k}-q_{i-1,j,k}}{h}}{h}=\frac{q_{i+1,j,k}+q_{i-1,j,k}-2q_{i,j,k}}{h^2}$$
 
 Thus, in total, we have $$\nabla^2 q\approx \frac{\sum_{x\in\{all\;6\;neighbors\}}p_x-6q_{i,j,k}}{h^2}$$
 
@@ -91,7 +98,7 @@ Now that we've described every term in the Navier Stokes equation, we need to de
 Firstly, before we define the steps to the simulation, we must describe the staggered grid.
 
 ## Staggered Grid
-Let $w,l,h$ be the width, length, and height of our grid. That is, let $G$ be our grid, where **dims**($G$)=$(w,l,h)$. Scalar fields such as $p_s$ or $T$ have the same dimensions as the grid. On the other hand, the velocity field is different. Instead of storing velocities per cell, velocities are stored per face. Since each face has its own unique velocity value, there must be three grids for each component. Thus, let us define $U_x$, $U_y$, and $U_z$ to be our three grids. For every component $i$, there is an extra full face for that grid. That is, **dims**($U_x$)=$(w+1,l,h)$, **dims**($U_y$)=$(w,l+1,h)$, and **dims**($U_z$)=$(w,l,h+1)$.
+Let $w,l,h$ be the width, length, and height of our grid. That is, let $G$ be our grid, where **dims**($G$) = $(w,l,h)$. Scalar fields such as $p_s$ or $T$ have the same dimensions as the grid. On the other hand, the velocity field is different. Instead of storing velocities per cell, velocities are stored per face. Since each face has its own unique velocity value, there must be three grids for each component. Thus, let us define $U_x$, $U_y$, and $U_z$ to be our three grids. For every component $i$, there is an extra full face for that grid. That is, **dims**($U_x$) = $(w+1,l,h)$, **dims**($U_y$) = $(w,l+1,h)$, and **dims**($U_z$) = $(w,l,h+1)$.
 
 A key reason we use a staggered grid is to efficiently compute the divergence of a cell. Without a staggered grid, where each cell has velocity that has full three dimensional freedom to point wherever, it becomes a lot harder to compute the divergence, among other quantities that rely on the velocity. 
 
@@ -103,7 +110,7 @@ For an intuitive explanation, imagine a $1\times 1\times 1$ cube, $C$. Here, $U_
   <img src="src/assets/images/staggered_grid.png" alt="Alt text description" width=600>
 </figure>
 
-*$p=$ original point in grid space, $p'=$ translated point in grid space, and $\frac{p'}{\textbf{dims}(U_x)}=$ point in normalized field space (not shown in diagram!).*
+$p=$ *original point in grid space,* $p'=$ *translated point in grid space, and* $\frac{p'}{\textbf{dims}(U_x)}=$ *point in normalized field space (not shown in diagram!)*
 
 The remaining components $u_y$ and $u_z$ follow the same computations.
 
