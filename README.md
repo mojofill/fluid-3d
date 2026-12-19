@@ -87,7 +87,7 @@ WLOG, we can discretize
 
 $$\frac{\partial^2q}{\partial x^2}\approx\frac{\frac{\partial q_{i+1,j,k}}{\partial x}-\frac{\partial q_{i,j,k}}{\partial x}}{h}\approx\frac{\frac{q_{i+1,j,k}-q_{i,j,k}}{h}-\frac{q_{i,j,k}-q_{i-1,j,k}}{h}}{h}=\frac{q_{i+1,j,k}+q_{i-1,j,k}-2q_{i,j,k}}{h^2}$$
 
-Thus, in total, we have $$\nabla^2 q\approx \frac{\sum_{x\in\{all\;6\;neighbors\}}p_x-6q_{i,j,k}}{h^2}$$
+Thus, in total, we have $$\nabla^2 q\approx \frac{\sum_{x\in\{all\space6\space neighbors\}}p_x-6q_{i,j,k}}{h^2}$$
 
 The third and final term on the left hand side is the external force, $f$, which can be gravity, among other things.
 
