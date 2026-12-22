@@ -36,11 +36,11 @@ void main(uint3 dispatchThreadID: SV_DispatchThreadID) {
     Face zLow  = Face(int3(0), int3(dims.x, dims.y, 0));
     Face zHigh = Face(int3(0, 0, dims.z), dims);
     if (
-        // inFace(xLow, coord)  ||
-        // inFace(xHigh, coord) ||
-        // inFace(yLow, coord)  ||
-        // inFace(yHigh, coord) ||
-        // inFace(zLow, coord)  ||
+        inFace(xLow, coord)  ||
+        inFace(xHigh, coord) ||
+        inFace(yLow, coord)  ||
+        inFace(yHigh, coord) ||
+        inFace(zLow, coord)  ||
         // inFace(zHigh, coord) ||
         false
     ) {

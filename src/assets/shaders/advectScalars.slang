@@ -8,7 +8,15 @@ void semiLagrangianAdvectDensities(int3 coord, Texture3D<vector<float>> fieldREA
         float3 v = velocityAt(center, linearSampler);
         int3 dimensions;
         fieldREAD.GetDimensions(dimensions.x, dimensions.y, dimensions.z);
-        fieldWRITE[coord] = fieldREAD.SampleLevel(linearSampler, (center - v * dt) / float3(dimensions), 0);
+        float3 previous = center - v * dt;
+        float3 uvw = previous / float3(dimensions);
+        // boundary conditions
+        if (any(uvw < 0.0) || any(uvw >= 1.0)) {
+            fieldWRITE[coord] = 0;
+        }
+        else {
+            fieldWRITE[coord] = fieldREAD.SampleLevel(linearSampler, uvw, 0);
+        }
     }
 }
 
@@ -19,7 +27,15 @@ void semiLagrangianAdvectScalar(int3 coord, Texture3D<float> fieldREAD, RWTextur
         float3 v = velocityAt(center, linearSampler);
         int3 dimensions;
         fieldREAD.GetDimensions(dimensions.x, dimensions.y, dimensions.z);
-        fieldWRITE[coord] = fieldREAD.SampleLevel(linearSampler, (center - v * dt) / float3(dimensions), 0);
+        float3 previous = center - v * dt;
+        float3 uvw = previous / float3(dimensions);
+
+        if (any(uvw < 0.0) || any(uvw >= 1.0)) {
+            fieldWRITE[coord] = 0;
+        }
+        else {
+            fieldWRITE[coord] = fieldREAD.SampleLevel(linearSampler, uvw, 0);
+        }
     }
 }
 
@@ -49,5 +65,4 @@ void main(uint3 dispatchThreadID: SV_DispatchThreadID) {
 
     // temperature diffusion
     temperatureImageWRITE[coord] = temperatureImageWRITE[coord] + temperatureDiffusionCoefficient * laplacian(temperatureImageWRITE, dims, coord) * dt;
-    // must pass in temperatureWRITE since temperature already altered
 }

@@ -1,9 +1,11 @@
 import utils;
 
-static const float lightStepSize = 0.25;
-static const float regularStepSize = 0.005;
-static const int maxNumRegularSteps = 200;
-static const int FASTmaxNumRegularSteps = 10;
+static const float lightStepSizeRatio = 0.005;
+static const float regularStepSizeRatio = 0.001;
+static const float fastStepSizeRatio = 0.05;
+static const float skipStepSizeRatio = 0.01;
+static const float backStepSizeRatio = 0.01;
+static const float densityThreshold = 0.0001;
 
 // for now, can treat extinction as one across all three color channels. in future i want to separate extinction coefficients per channel
 static const float3 extinctionCoefficient = 0.025;
@@ -25,24 +27,23 @@ float3 marchToLight(float3 pos) {
         return 1;
     }
 
+    float3 dims = maxXYZ.xyz - minXYZ.xyz;
+
     float t = max(0, tmin);
     pos += t * ray.dir;
-    float stepSize = lightStepSize;
+    float stepSize = lightStepSizeRatio * min3(dims.x, dims.y, dims.z);
 
-    int3 dimensions;
-    densityImageWRITE.GetDimensions(dimensions.x, dimensions.y, dimensions.z);
     float3 transmittance = 1;
     while (t < tmax) {
-        float ds = min(lightStepSize, tmax - t);
-        float3 density = densityImageREAD.SampleLevel(linearSampler, (pos - minXYZ.xyz) / (maxXYZ.xyz - minXYZ.xyz), 0).xyz;
-        float3 stepExtinction = density * extinctionCoefficient * ds;
+        float3 density = densityImageREAD.SampleLevel(linearSampler, (pos - minXYZ.xyz) / dims, 0).xyz;
+        float3 stepExtinction = density * extinctionCoefficient * stepSize;
         float3 stepTransmittance = exp(-stepExtinction);
         transmittance *= stepTransmittance;
         if (all(transmittance < 0.01)) {
             break;
         }
-        pos += ds * ray.dir;
-        t += ds;
+        pos += stepSize * ray.dir;
+        t += stepSize;
     }
     return transmittance;
 }
@@ -65,48 +66,60 @@ void main(uint3 dispatchThreadID : SV_DispatchThreadID) {
     float tmin, tmax;
     if (intersectBB(ray, bb, tmin, tmax) && tmax > 0) {
         tmin = max(tmin, 0);
-        // ok. remember your beer lambert law
-        ray.origin += (tmin + 1e-4) * ray.dir;
         float3 transmittance = 1;
         float3 scatteredLight = float3(0);
+        float3 dims = maxXYZ.xyz - minXYZ.xyz;
+        float minDim = min3(dims.x, dims.y, dims.z);
 
-        float stepSize = regularStepSize;
-        float rayLength = tmax - tmin;
-        int numSteps = max(1, int(ceil(rayLength / stepSize)));
-        numSteps = min(numSteps, fast ? FASTmaxNumRegularSteps : maxNumRegularSteps);
-        stepSize = rayLength / float(numSteps);
+        float regularStepSize = (fast ? fastStepSizeRatio : regularStepSizeRatio) * minDim;
+        float skipStepSize = skipStepSizeRatio * minDim;
+        float backStepSize = backStepSizeRatio * minDim;
 
-        float3 currPos = ray.origin;
+        // skip til pass threshold
+        float stepSize = skipStepSize;
 
-        for (int i = 0; i < numSteps; i++) {
-            // get percent of light that reaches this sample point from the sun
-            // for now set the camera origin as the sun, like a flashlight
-            float3 lightTransmittance = marchToLight(currPos);
-            float3 incomingLight = lightTransmittance * lightColor; // lightColor = float3(1). replace with diff color for diff light color
+        float t = tmin;
+        float3 p = ray.origin + tmin * ray.dir;
 
-            // find how percent of light that scatters toward the camera
-            float4 smokeData = densityImageREAD.SampleLevel(linearSampler, (currPos - minXYZ.xyz) / (maxXYZ.xyz - minXYZ.xyz), 0);
+        while (t <= tmax) {
+            float4 smokeData = densityImageREAD.SampleLevel(linearSampler, (p - minXYZ.xyz) / dims, 0);
             float density = smokeData.w;
+            if (density < densityThreshold) {
+                t += stepSize;
+                p += ray.dir * stepSize;
+                continue;
+            }
+
+            if (stepSize == skipStepSize) {
+                t -= backStepSize;
+                p -= backStepSize * ray.dir;
+                stepSize = regularStepSize;
+                continue;
+            }
+
+            float3 lightTransmittance = marchToLight(p);
+            float3 incomingLight = lightTransmittance * lightColor;
+
             float3 smokeColor = smokeData.xyz;
-            float temp = temperatureImageREAD.SampleLevel(linearSampler, (currPos - minXYZ.xyz) / (maxXYZ.xyz - minXYZ.xyz), 0);
+            float temp = temperatureImageREAD.SampleLevel(linearSampler, (p - minXYZ.xyz) / dims, 0);
             smokeColor = lerp(float3(0, 0, 0.1), float3(1, 0.3, 0.2), temp / 250.0f);
+
             float3 stepExtinction = density * extinctionCoefficient * stepSize;
             float3 stepTransmittance = exp(-stepExtinction);
 
-            float3 stepScatter = incomingLight * smokeColor * (1.0 - stepTransmittance); // cloud base color/albedo = float3(1), change to diff color for diff cloud tint. step transmittance = how much light was kept. 1 - step transmittance = how much light was scattered (could be absorbed no? ig it doesnt matter for an approximation). only scattered light contributes light to the camera
-
-            scatteredLight += transmittance * stepScatter;
-
-            transmittance *= stepTransmittance; // keep track of how much is being kept as ray moves further into medium
+            float3 stepScatter = incomingLight * smokeColor * (1.0 - stepTransmittance); // what isnt transmitted is scattered (approximation)
+            scatteredLight += transmittance * stepScatter; // accumulate scattered light
+            transmittance *= stepTransmittance;
 
             if (any(transmittance < 0.01)) {
                 break;
             }
 
-            currPos += ray.dir * stepSize;
+            t += stepSize;
+            p += stepSize * ray.dir;
         }
 
-        color = float4(transmittance * backgroundColor + scatteredLight, 1); // background color = float3(1)
+        color = float4(transmittance * backgroundColor + scatteredLight, 1);
     }
 
     outputImage[coord] = color;

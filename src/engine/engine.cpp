@@ -2,10 +2,10 @@
 #include <iostream>
 #include <chrono>
 
-#define GRAVITY 1000.0f
+#define GRAVITY 9.81f
 #define DELTA_TIME 0.01
-#define WEIGHT_SOR 1.5f
-#define NUM_PRESSURE_SOLVE_ITERATIONS 10
+#define WEIGHT_SOR 1.85f
+#define NUM_PRESSURE_SOLVE_ITERATIONS 50
 #define FLUID_DENSITY 1.0f
 #define NUM_SUBSTEPS 2
 #define COOLING_COEFFICIENT 0.0
@@ -38,9 +38,9 @@ void Engine::init(VulkanContext *vko) {
     images.init(vko);
     resources.init(vko, &buffers, &images);
 
-    float w = 200;
-    float l = 200;
-    float h = 400;
+    float w = 100;
+    float l = 100;
+    float h = 800;
 
     glm::vec3 minXYZ = glm::vec3(-w*0.5,-l*0.5,-h*0.5);
     glm::vec3 maxXYZ = glm::vec3( w*0.5, l*0.5, h*0.5);

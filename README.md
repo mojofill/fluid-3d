@@ -102,18 +102,6 @@ Let $w,l,h$ be the width, length, and height of our grid. That is, let $G$ be ou
 
 A key reason we use a staggered grid is to efficiently compute the divergence of a cell. Without a staggered grid, where each cell has velocity that has full three dimensional freedom to point wherever, it becomes a lot harder to compute the divergence, among other quantities that rely on the velocity. 
 
-One might ask, how do we find the velocity at any particular cell $(i,j,k)$, then? We simply trilinearly interpolate the velocity components at $U_x$, $U_y$, and $U_z$, respectively. For example, $u_x(\bar x,t)=f(U_x,\bar x+\frac{1,0.5,0.5}{\textbf{dims}(U_x)})$, where $f$ is the trilinear interpolation function. Division by **dims**($U_x$) is to normalize the coordinate from grid space to normalized field space. As for the peculiar $(1,0.5,0.5)$, that comes from adding $(0.5,0.5,0.5)$ to move from the top left corner of the cell to the cell center (in field space!), and the final $(0.5,0,0)$ it added for the $+1$ in the $x$ dimension of $U_x$.
-
-For an intuitive explanation, imagine a $1\times 1\times 1$ cube, $C$. Here, $U_x$ has dimensions $2\times 1\times 1$, as there are two faces. Set a $1\times 1\times 1$ cube with on left face of $C$, and another $1\times 1\times 1$ cube on the right face of $C$, where both faces split their respective cubes down the middle. We have now created $U_x$, being the two cubes. Now, it is clear that to reach the middle of $C$ starting from the top left corner of $U_x$, we have to add $1$ for $x$, but only $0.5$ for $y$ and $z$.
-
-<figure>
-  <img src="src/assets/images/staggered_grid.png" alt="Alt text description" width=600>
-</figure>
-
-$p=$ *original point in grid space,* $p'=$ *translated point in grid space, and* $\frac{p'}{\textbf{dims}(U_x)}=$ *point in normalized field space (not shown in diagram!)*
-
-The remaining components $u_y$ and $u_z$ follow the same computations.
-
 ## Simulation Pseudocode
 The pseudocode for the simulation can be compressed as such:
 

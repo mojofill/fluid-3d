@@ -53,9 +53,6 @@ void main(uint3 dispatchThreadID: SV_DispatchThreadID) {
 
     copyPingToPing(coord, dims);
 
-    // skip boundary cells
-    if (coord.x == dims.x - 1 || coord.y == dims.y - 1 || coord.z == dims.z - 1 || coord.x == 0 || coord.y == 0 || coord.z == 0) return;
-
     // do semi lagrangian advection
     semiLagrangianAdvectVelocities(coord);
 }
